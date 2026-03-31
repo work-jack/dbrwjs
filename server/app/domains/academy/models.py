@@ -81,6 +81,9 @@ class Academy(Base):
     # Trial class
     has_trial_class: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
 
+    # Shuttle service
+    has_shuttle: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
     # Image
     thumbnail_url: Mapped[str | None] = mapped_column(Text)
 
