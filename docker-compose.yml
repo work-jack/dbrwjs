@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: yukjeon-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yukjeon
+      POSTGRES_PASSWORD: yukjeon_dev
+      POSTGRES_DB: yukjeon
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yukjeon -d yukjeon"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

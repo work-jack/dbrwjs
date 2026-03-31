@@ -1,0 +1,357 @@
+import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuthStore } from '@/stores/authStore'
+import { getMyReviews, getMySavedAcademies } from '@/api/users'
+import { deleteReview } from '@/api/reviews'
+import { logout as logoutApi, withdraw as withdrawApi } from '@/api/auth'
+import StarRating from '@/shared/components/StarRating'
+import Spinner from '@/shared/components/Spinner'
+import { showToast } from '@/shared/components/Toast'
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr)
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`
+}
+
+const PROVIDER_LABEL: Record<string, string> = {
+  kakao: '카카오',
+  naver: '네이버',
+}
+
+export default function MyPage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const user = useAuthStore((s) => s.user)
+  const storeLogout = useAuthStore((s) => s.logout)
+  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false)
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
+
+  const { data: reviewsData, isLoading: reviewsLoading } = useQuery({
+    queryKey: ['myReviews'],
+    queryFn: () => getMyReviews(1),
+  })
+
+  const { data: savedData, isLoading: savedLoading } = useQuery({
+    queryKey: ['mySavedAcademies'],
+    queryFn: () => getMySavedAcademies(1),
+  })
+
+  const logoutMutation = useMutation({
+    mutationFn: logoutApi,
+    onSuccess: () => {
+      storeLogout()
+      queryClient.clear()
+      navigate('/', { replace: true })
+    },
+    onError: () => {
+      // Even if API fails, log out locally
+      storeLogout()
+      queryClient.clear()
+      navigate('/', { replace: true })
+    },
+  })
+
+  const withdrawMutation = useMutation({
+    mutationFn: withdrawApi,
+    onSuccess: () => {
+      storeLogout()
+      queryClient.clear()
+      showToast('회원탈퇴가 완료되었습니다', 'success')
+      navigate('/', { replace: true })
+    },
+    onError: () => {
+      showToast('회원탈퇴에 실패했습니다', 'error')
+    },
+  })
+
+  const deleteReviewMutation = useMutation({
+    mutationFn: (reviewId: string) => deleteReview(reviewId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myReviews'] })
+      showToast('리뷰가 삭제되었습니다', 'success')
+    },
+    onError: () => {
+      showToast('리뷰 삭제에 실패했습니다', 'error')
+    },
+  })
+
+  const reviews = reviewsData?.data?.items ?? []
+  const savedAcademies = savedData?.data?.items ?? []
+  const childrenList = user?.children ?? []
+
+  return (
+    <div className="flex min-h-dvh flex-col pb-20">
+      {/* Header */}
+      <div className="border-b border-gray-100 bg-white px-4 pt-6 pb-4">
+        <h1 className="text-lg font-bold text-gray-900">마이페이지</h1>
+      </div>
+
+      {/* Profile Section */}
+      <section className="border-b border-gray-100 px-4 py-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-xl">
+            👤
+          </div>
+          <div>
+            <p className="text-base font-semibold text-gray-900">
+              {user?.nickname ?? '사용자'}
+            </p>
+            <p className="text-xs text-gray-400">
+              {PROVIDER_LABEL[user?.oauth_provider ?? ''] ?? ''} 로그인
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Children Info */}
+      <section className="border-b border-gray-100">
+        <Link
+          to="/my/child"
+          className="flex min-h-[52px] items-center justify-between px-4 active:bg-gray-50"
+        >
+          <div>
+            <p className="text-sm font-medium text-gray-900">
+              자녀 정보 설정
+            </p>
+            {childrenList.length > 0 ? (
+              <p className="mt-0.5 text-xs text-gray-400">
+                {childrenList
+                  .map(
+                    (c) =>
+                      `${c.birth_year}년생${c.grade ? ` ${c.grade}` : ''}`
+                  )
+                  .join(', ')}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-gray-400">
+                자녀 정보를 등록해주세요
+              </p>
+            )}
+          </div>
+          <svg
+            className="h-5 w-5 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M8.25 4.5l7.5 7.5-7.5 7.5"
+            />
+          </svg>
+        </Link>
+      </section>
+
+      {/* My Reviews */}
+      <section className="border-b border-gray-100 px-4 py-5">
+        <h2 className="text-sm font-bold text-gray-900">
+          내가 쓴 리뷰{' '}
+          <span className="text-gray-400">
+            {reviewsData?.data?.pagination.total_count ?? 0}
+          </span>
+        </h2>
+
+        {reviewsLoading && (
+          <div className="flex justify-center py-6">
+            <Spinner className="h-6 w-6" />
+          </div>
+        )}
+
+        {!reviewsLoading && reviews.length === 0 && (
+          <p className="mt-4 text-center text-sm text-gray-400">
+            작성한 리뷰가 없습니다
+          </p>
+        )}
+
+        {!reviewsLoading && reviews.length > 0 && (
+          <div className="mt-3 flex flex-col gap-3">
+            {reviews.map((review) => (
+              <div
+                key={review.id}
+                className="rounded-xl border border-gray-100 bg-white p-3"
+              >
+                <div className="flex items-center justify-between">
+                  <Link
+                    to={`/academy/${review.academy_id}`}
+                    className="text-xs font-medium text-blue-500"
+                  >
+                    {review.academy_name}
+                  </Link>
+                  <StarRating rating={review.rating} size="sm" />
+                </div>
+                <p className="mt-1.5 line-clamp-2 text-sm text-gray-600">
+                  {review.content}
+                </p>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-xs text-gray-400">
+                    {formatDate(review.created_at)}
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/academy/${review.academy_id}/review?edit=${review.id}`
+                        )
+                      }
+                      className="min-h-[32px] rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-600 active:bg-gray-50"
+                    >
+                      수정
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTargetId(review.id)}
+                      className="min-h-[32px] rounded-lg border border-red-200 px-3 text-xs font-medium text-red-500 active:bg-red-50"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Saved Academies */}
+      <section className="border-b border-gray-100 px-4 py-5">
+        <h2 className="text-sm font-bold text-gray-900">
+          저장한 교육기관{' '}
+          <span className="text-gray-400">
+            {savedData?.data?.pagination.total_count ?? 0}
+          </span>
+        </h2>
+
+        {savedLoading && (
+          <div className="flex justify-center py-6">
+            <Spinner className="h-6 w-6" />
+          </div>
+        )}
+
+        {!savedLoading && savedAcademies.length === 0 && (
+          <p className="mt-4 text-center text-sm text-gray-400">
+            저장한 교육기관이 없습니다
+          </p>
+        )}
+
+        {!savedLoading && savedAcademies.length > 0 && (
+          <div className="mt-3 flex flex-col gap-2">
+            {savedAcademies.map((academy) => (
+              <Link
+                key={academy.id}
+                to={`/academy/${academy.id}`}
+                className="flex min-h-[44px] items-center justify-between rounded-xl border border-gray-100 px-3 py-2 active:bg-gray-50"
+              >
+                <div>
+                  <p className="text-sm font-medium text-gray-900">
+                    {academy.name}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {academy.categories.map((c) => c.name).join(', ')}
+                  </p>
+                </div>
+                <StarRating
+                  rating={academy.rating_avg}
+                  size="sm"
+                  count={academy.review_count}
+                />
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Actions */}
+      <section className="px-4 py-5">
+        <button
+          type="button"
+          onClick={() => logoutMutation.mutate()}
+          disabled={logoutMutation.isPending}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-gray-200 text-sm font-medium text-gray-700 active:bg-gray-50"
+        >
+          {logoutMutation.isPending ? '로그아웃 중...' : '로그아웃'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowWithdrawConfirm(true)}
+          className="mt-3 flex min-h-[44px] w-full items-center justify-center text-sm text-gray-400 underline underline-offset-2"
+        >
+          회원탈퇴
+        </button>
+      </section>
+
+      {/* Review Delete Confirm Dialog */}
+      {deleteTargetId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6">
+          <div className="w-full max-w-[320px] rounded-2xl bg-white p-6">
+            <h3 className="text-base font-bold text-gray-900">
+              리뷰 삭제
+            </h3>
+            <p className="mt-2 text-sm text-gray-600">
+              이 리뷰를 삭제하시겠습니까? 삭제된 리뷰는 복구할 수 없습니다.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetId(null)}
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-gray-200 text-sm font-medium text-gray-600 active:bg-gray-50"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteReviewMutation.mutate(deleteTargetId)
+                  setDeleteTargetId(null)
+                }}
+                disabled={deleteReviewMutation.isPending}
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-red-500 text-sm font-semibold text-white active:bg-red-600"
+              >
+                삭제
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Withdraw Confirm Dialog */}
+      {showWithdrawConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6">
+          <div className="w-full max-w-[320px] rounded-2xl bg-white p-6">
+            <h3 className="text-base font-bold text-gray-900">
+              회원탈퇴
+            </h3>
+            <p className="mt-2 text-sm text-gray-600">
+              정말 탈퇴하시겠습니까? 모든 데이터가 삭제되며 복구할 수
+              없습니다.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowWithdrawConfirm(false)}
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-gray-200 text-sm font-medium text-gray-600 active:bg-gray-50"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowWithdrawConfirm(false)
+                  withdrawMutation.mutate()
+                }}
+                disabled={withdrawMutation.isPending}
+                className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-red-500 text-sm font-semibold text-white active:bg-red-600"
+              >
+                탈퇴하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
