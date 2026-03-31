@@ -6,13 +6,22 @@ Schedule:
 - 영업상태 검증: 매월 1일 새벽 1시
 """
 
+import asyncio
 import logging
+import os
+import resource
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 logger = logging.getLogger(__name__)
 
 scheduler = AsyncIOScheduler()
+
+# Only 1 crawl at a time to protect API server resources
+CRAWL_SEMAPHORE = asyncio.Semaphore(1)
+# 2 minutes per region max
+REGION_TIMEOUT = 120
 
 # 전국 40개 지역 목록
 REGIONS = [
@@ -28,45 +37,68 @@ REGIONS = [
 ]
 
 
+def _log_memory(label: str) -> None:
+    """Log current RSS memory usage."""
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    rss_mb = usage.ru_maxrss / 1024  # Linux: ru_maxrss is in KB
+    logger.info(f"[메모리] {label}: RSS={rss_mb:.1f}MB")
+
+
 async def weekly_crawl_job():
-    """주간 크롤링 -- 카카오+네이버 전 지역"""
-    logger.info("=== 주간 자동 크롤링 시작 ===")
-    try:
-        from crawlers.sources.kakao import KakaoCrawler
-        from crawlers.sources.naver import NaverCrawler
-        from crawlers.pipeline import run_pipeline
-        from app.config import settings
+    """주간 크롤링 -- 카카오+네이버 전 지역 (세마포어 + 타임아웃 보호)"""
+    async with CRAWL_SEMAPHORE:
+        _log_memory("크롤링 시작 전")
+        logger.info("=== 주간 자동 크롤링 시작 ===")
+        try:
+            from crawlers.sources.kakao import KakaoCrawler
+            from crawlers.sources.naver import NaverCrawler
+            from crawlers.pipeline import run_pipeline
+            from app.config import settings
 
-        # Kakao
-        kakao_key = settings.KAKAO_REST_API_KEY or settings.KAKAO_CLIENT_SECRET
-        if kakao_key:
-            for region in REGIONS:
-                try:
-                    crawler = KakaoCrawler(api_key=kakao_key, regions=[region])
-                    stats = await run_pipeline(crawler)
-                    logger.info(f"[kakao/{region}] {stats.summary()}")
-                except Exception as e:
-                    logger.error(f"[kakao/{region}] 실패: {e}")
+            # Kakao
+            kakao_key = settings.KAKAO_REST_API_KEY or settings.KAKAO_CLIENT_SECRET
+            if kakao_key:
+                for region in REGIONS:
+                    try:
+                        crawler = KakaoCrawler(api_key=kakao_key, regions=[region])
+                        stats = await asyncio.wait_for(
+                            run_pipeline(crawler), timeout=REGION_TIMEOUT
+                        )
+                        logger.info(f"[kakao/{region}] {stats.summary()}")
+                    except asyncio.TimeoutError:
+                        logger.warning(
+                            f"[kakao/{region}] 크롤링 타임아웃 (>{REGION_TIMEOUT}s), 건너뜀"
+                        )
+                    except Exception as e:
+                        logger.error(f"[kakao/{region}] 실패: {e}")
 
-        # Naver
-        naver_id = settings.NAVER_CLIENT_ID
-        naver_secret = settings.NAVER_CLIENT_SECRET
-        if naver_id and naver_secret:
-            for region in REGIONS:
-                try:
-                    crawler = NaverCrawler(
-                        client_id=naver_id,
-                        client_secret=naver_secret,
-                        regions=[region],
-                    )
-                    stats = await run_pipeline(crawler)
-                    logger.info(f"[naver/{region}] {stats.summary()}")
-                except Exception as e:
-                    logger.error(f"[naver/{region}] 실패: {e}")
+            # Naver
+            naver_id = settings.NAVER_CLIENT_ID
+            naver_secret = settings.NAVER_CLIENT_SECRET
+            if naver_id and naver_secret:
+                for region in REGIONS:
+                    try:
+                        crawler = NaverCrawler(
+                            client_id=naver_id,
+                            client_secret=naver_secret,
+                            regions=[region],
+                        )
+                        stats = await asyncio.wait_for(
+                            run_pipeline(crawler), timeout=REGION_TIMEOUT
+                        )
+                        logger.info(f"[naver/{region}] {stats.summary()}")
+                    except asyncio.TimeoutError:
+                        logger.warning(
+                            f"[naver/{region}] 크롤링 타임아웃 (>{REGION_TIMEOUT}s), 건너뜀"
+                        )
+                    except Exception as e:
+                        logger.error(f"[naver/{region}] 실패: {e}")
 
-        logger.info("=== 주간 자동 크롤링 완료 ===")
-    except Exception as e:
-        logger.error(f"주간 크롤링 전체 실패: {e}")
+            logger.info("=== 주간 자동 크롤링 완료 ===")
+        except Exception as e:
+            logger.error(f"주간 크롤링 전체 실패: {e}")
+        finally:
+            _log_memory("크롤링 완료 후")
 
 
 def get_scheduler_status() -> dict:

@@ -31,6 +31,7 @@ export default function AiRecommendPage() {
   const [error, setError] = useState<string | null>(null)
 
   const children = user?.children ?? []
+  const childIds = children.map((c) => c.id).join(',')
 
   // Check which children already have recommendations
   useEffect(() => {
@@ -50,7 +51,7 @@ export default function AiRecommendPage() {
     }
 
     void checkRecommendations()
-  }, [isAuthenticated, children])
+  }, [isAuthenticated, childIds])
 
   const handleSelectChild = useCallback((child: Child) => {
     setSelectedChild(child)

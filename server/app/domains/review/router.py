@@ -2,7 +2,10 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 
 from app.dependencies import get_current_user_required, get_db
 from app.domains.review import service
@@ -11,6 +14,8 @@ from app.domains.review.schemas import (
     ReviewReportRequest,
     ReviewUpdateRequest,
 )
+
+limiter = Limiter(key_func=get_remote_address)
 
 router = APIRouter(prefix="/api/v1", tags=["reviews"])
 
@@ -37,7 +42,9 @@ async def get_recent_reviews(
 
 
 @router.post("/academies/{academy_id}/reviews", status_code=201)
+@limiter.limit("5/minute")
 async def create_review(
+    request: Request,
     academy_id: UUID,
     body: ReviewCreateRequest,
     db: AsyncSession = Depends(get_db),
