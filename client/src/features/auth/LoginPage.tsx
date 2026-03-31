@@ -28,9 +28,7 @@ export default function LoginPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center px-6">
       {/* Logo / Title */}
       <div className="flex flex-col items-center">
-        <span className="text-5xl">🎓</span>
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">육전</h1>
-        <p className="mt-1 text-sm text-gray-400">육아정보전쟁</p>
+        <img src="/logo.svg" alt="육전" className="h-14" />
       </div>
 
       {/* Description */}

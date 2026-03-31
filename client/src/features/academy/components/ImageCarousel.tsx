@@ -17,8 +17,8 @@ export default function ImageCarousel({ images }: ImageCarouselProps) {
 
   if (images.length === 0) {
     return (
-      <div className="flex h-[120px] w-full items-center justify-center bg-gradient-to-r from-blue-100 to-indigo-100">
-        <span className="text-4xl">🎓</span>
+      <div className="flex h-[120px] w-full items-center justify-center bg-gradient-to-r from-orange-50 to-amber-50">
+        <img src="/favicon.svg" alt="" className="h-16 w-16" />
       </div>
     )
   }

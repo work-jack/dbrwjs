@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" width="200" height="60">
+  <!-- 따뜻한 원형 배경 -->
+  <circle cx="30" cy="30" r="26" fill="#FFF3E0"/>
+  <circle cx="30" cy="30" r="22" fill="#FFE0B2"/>
+
+  <!-- 아이+하트 아이콘 -->
+  <g transform="translate(18, 14)">
+    <!-- 아이 얼굴 -->
+    <circle cx="12" cy="12" r="10" fill="#FF8A65"/>
+    <circle cx="12" cy="12" r="8" fill="#FFCC80"/>
+    <!-- 눈 -->
+    <circle cx="9" cy="11" r="1.5" fill="#5D4037"/>
+    <circle cx="15" cy="11" r="1.5" fill="#5D4037"/>
+    <!-- 미소 -->
+    <path d="M9 15 Q12 18 15 15" fill="none" stroke="#5D4037" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- 머리카락 -->
+    <path d="M4 8 Q6 2 12 2 Q18 2 20 8" fill="#8D6E63" stroke="none"/>
+  </g>
+
+  <!-- 하트 -->
+  <path d="M44 18 C44 15 48 13 50 16 C52 13 56 15 56 18 C56 22 50 26 50 26 C50 26 44 22 44 18Z" fill="#EF5350" opacity="0.8"/>
+
+  <!-- 육전 텍스트 -->
+  <text x="68" y="38" font-family="'Noto Sans KR', sans-serif" font-size="28" font-weight="800" fill="#E65100">육전</text>
+
+  <!-- 서브텍스트 -->
+  <text x="130" y="28" font-family="'Noto Sans KR', sans-serif" font-size="9" fill="#FF8A65">육아정보</text>
+  <text x="130" y="40" font-family="'Noto Sans KR', sans-serif" font-size="9" fill="#FF8A65">전쟁</text>
+</svg>
