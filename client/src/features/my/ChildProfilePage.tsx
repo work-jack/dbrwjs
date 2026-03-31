@@ -19,25 +19,16 @@ import type { Child } from '@/types/user'
 const MAX_CHILDREN = 5
 const CURRENT_YEAR = new Date().getFullYear()
 
-const GRADE_OPTIONS = [
-  '',
-  '영아',
-  '유아',
-  '초등1',
-  '초등2',
-  '초등3',
-  '초등4',
-  '초등5',
-  '초등6',
-  '중1',
-  '중2',
-  '중3',
-  '고1',
-  '고2',
-  '고3',
-  'N수생',
-  '대학생',
-] as const
+function getAutoGrade(birthYear: number): string {
+  const age = new Date().getFullYear() - birthYear
+  if (age <= 2) return '영아'
+  if (age <= 6) return '유아'
+  if (age >= 7 && age <= 12) return `초등${age - 6}`
+  if (age >= 13 && age <= 15) return `중${age - 12}`
+  if (age >= 16 && age <= 18) return `고${age - 15}`
+  if (age >= 19) return 'N수생/대학생'
+  return ''
+}
 
 interface ChildFormState {
   id: string
@@ -86,7 +77,7 @@ export default function ChildProfilePage() {
       addChild({
         nickname: child.nickname || null,
         birth_year: child.birth_year,
-        grade: child.grade || null,
+        grade: getAutoGrade(child.birth_year) || null,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myChildren'] })
@@ -102,7 +93,7 @@ export default function ChildProfilePage() {
       updateChild(child.id, {
         nickname: child.nickname || null,
         birth_year: child.birth_year,
-        grade: child.grade || null,
+        grade: getAutoGrade(child.birth_year) || null,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myChildren'] })
@@ -302,25 +293,12 @@ export default function ChildProfilePage() {
                         })}
                       </select>
                     </div>
-                    <div>
-                      <label className="text-xs text-gray-500">
-                        학년 (선택)
-                      </label>
-                      <select
-                        value={child.grade}
-                        onChange={(e) =>
-                          handleUpdate(child.id, {
-                            grade: e.target.value,
-                          })
-                        }
-                        className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none"
-                      >
-                        {GRADE_OPTIONS.map((g) => (
-                          <option key={g} value={g}>
-                            {g || '선택 안 함'}
-                          </option>
-                        ))}
-                      </select>
+                    {/* 학년 자동 표시 */}
+                    <div className="rounded-lg bg-blue-50 px-3 py-2">
+                      <span className="text-xs text-gray-500">자동 분류: </span>
+                      <span className="text-sm font-medium text-blue-600">
+                        {getAutoGrade(child.birth_year)}
+                      </span>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -341,12 +319,14 @@ export default function ChildProfilePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-2 flex gap-3 text-sm text-gray-600">
+                  <div className="mt-2 flex items-center gap-2 text-sm text-gray-600">
                     <span>{child.birth_year}년생</span>
-                    <span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-600">
                       만 {CURRENT_YEAR - child.birth_year}세
                     </span>
-                    {child.grade && <span>{child.grade}</span>}
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600">
+                      {getAutoGrade(child.birth_year)}
+                    </span>
                   </div>
                 )}
               </div>

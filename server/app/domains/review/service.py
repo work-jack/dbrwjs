@@ -4,10 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 
 from app.common.exceptions import ConflictException, ForbiddenException, NotFoundException
+from app.domains.review.models import Review
 from app.common.pagination import PaginatedResponse
 from app.domains.academy import repository as academy_repo
 from app.domains.review import repository
@@ -141,6 +142,9 @@ async def create_review(
         child_grade=child_grade,
     )
 
+    # Update academy rating cache
+    await _update_academy_rating(db, academy_id)
+
     return ReviewCreateResponse(
         id=review.id,
         academy_id=review.academy_id,
@@ -151,6 +155,29 @@ async def create_review(
         photos=[],
         created_at=review.created_at,
     )
+
+
+async def _update_academy_rating(db: AsyncSession, academy_id: UUID) -> None:
+    """Recalculate and update academy's rating_avg and review_count."""
+    from app.domains.academy.models import Academy
+
+    stmt = select(
+        func.count(Review.id),
+        func.coalesce(func.avg(Review.rating), 0),
+    ).where(
+        Review.academy_id == academy_id,
+        Review.status == "visible",
+    )
+    result = await db.execute(stmt)
+    row = result.one()
+    count = row[0]
+    avg = float(row[1])
+
+    academy = await db.get(Academy, academy_id)
+    if academy:
+        academy.review_count = count
+        academy.rating_avg = round(avg, 1)
+        await db.flush()
 
 
 async def update_review(
@@ -192,7 +219,9 @@ async def delete_review(
         raise NotFoundException("리뷰를 찾을 수 없습니다.")
     if review.user_id != user_id:
         raise ForbiddenException("본인의 리뷰만 삭제할 수 있습니다.")
+    academy_id = review.academy_id
     await repository.delete_review(db, review)
+    await _update_academy_rating(db, academy_id)
 
 
 async def report_review(

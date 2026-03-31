@@ -77,13 +77,8 @@ export default function ReviewItem({ review }: ReviewItemProps) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-gray-700">
-            {maskName(review.user_nickname)}
+            {maskName(review.user?.nickname ?? review.user_nickname ?? '익명')}
           </span>
-          {ageTag && (
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-600">
-              {ageTag}
-            </span>
-          )}
           <span className="text-xs text-gray-300">
             {formatDate(review.created_at)}
           </span>

@@ -172,24 +172,6 @@ export default function WriteReviewPage() {
           )}
         </div>
 
-        {/* 자녀 연령 태그 */}
-        {!isEditMode && childTagLabel && showChildTag && (
-          <div className="mt-4 flex items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">
-              {childTagLabel}
-              <button
-                type="button"
-                onClick={() => setShowChildTag(false)}
-                className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-blue-400 hover:bg-blue-100 hover:text-blue-600"
-              >
-                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </span>
-          </div>
-        )}
-
         {/* Text Area */}
         <div className="mt-8">
           <textarea
@@ -222,7 +204,7 @@ export default function WriteReviewPage() {
       </div>
 
       {/* Submit Button */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-100 bg-white px-4 pb-[env(safe-area-inset-bottom,8px)] pt-3">
+      <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-gray-100 bg-white px-4 pb-[env(safe-area-inset-bottom,8px)] pt-3">
         <button
           type="button"
           onClick={handleSubmit}

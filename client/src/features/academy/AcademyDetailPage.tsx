@@ -50,7 +50,7 @@ export default function AcademyDetailPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gray-50 pb-20">
+    <div className="flex min-h-dvh flex-col bg-gray-50">
       {/* Back button */}
       <div className="sticky top-0 z-10 border-b border-gray-100 bg-white/90 backdrop-blur-sm">
         <button
@@ -130,6 +130,7 @@ export default function AcademyDetailPage() {
             <ReviewSection
               academyId={academy.id}
               reviewCount={academy.review_count}
+              onWriteReview={handleWriteReview}
             />
           </div>
 
@@ -139,21 +140,6 @@ export default function AcademyDetailPage() {
         </div>
       )}
 
-      {/* Sticky bottom CTA */}
-      {academy && !isLoading && (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-100 bg-white px-4 pb-[env(safe-area-inset-bottom,8px)] pt-3">
-          <button
-            type="button"
-            onClick={handleWriteReview}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-base font-semibold text-white shadow-md active:bg-blue-600"
-          >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-            </svg>
-            리뷰 작성하기
-          </button>
-        </div>
-      )}
     </div>
   )
 }

@@ -1,9 +1,14 @@
+export interface ReviewUser {
+  id: string
+  nickname: string
+}
+
 export interface Review {
   id: string
-  academy_id: string
-  academy_name: string
-  user_id: string
-  user_nickname: string
+  academy_id?: string
+  academy?: { id: string; name: string }
+  user?: ReviewUser | null
+  user_nickname?: string
   rating: number
   content: string
   photos: string[]

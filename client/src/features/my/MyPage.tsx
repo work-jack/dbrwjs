@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
-import { getMyReviews, getMySavedAcademies } from '@/api/users'
+import { getMyReviews, getMySavedAcademies, getMyChildren } from '@/api/users'
 import { deleteReview } from '@/api/reviews'
 import { logout as logoutApi, withdraw as withdrawApi } from '@/api/auth'
 import StarRating from '@/shared/components/StarRating'
@@ -70,6 +70,8 @@ export default function MyPage() {
     mutationFn: (reviewId: string) => deleteReview(reviewId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myReviews'] })
+      queryClient.invalidateQueries({ queryKey: ['academyReviews'] })
+      queryClient.invalidateQueries({ queryKey: ['academyDetail'] })
       showToast('리뷰가 삭제되었습니다', 'success')
     },
     onError: () => {
@@ -79,7 +81,13 @@ export default function MyPage() {
 
   const reviews = reviewsData?.data?.items ?? []
   const savedAcademies = savedData?.data?.items ?? []
-  const childrenList = user?.children ?? []
+  const { data: childrenData } = useQuery({
+    queryKey: ['myChildren'],
+    queryFn: getMyChildren,
+    staleTime: 0,
+  })
+  const rawChildren = childrenData?.data
+  const childrenList = Array.isArray(rawChildren) ? rawChildren : (rawChildren as any)?.items ?? []
 
   return (
     <div className="flex min-h-dvh flex-col pb-20">
@@ -109,23 +117,35 @@ export default function MyPage() {
       <section className="border-b border-gray-100">
         <Link
           to="/my/child"
-          className="flex min-h-[52px] items-center justify-between px-4 active:bg-gray-50"
+          className="flex min-h-[52px] items-center justify-between px-4 py-3 active:bg-gray-50"
         >
-          <div>
+          <div className="flex-1">
             <p className="text-sm font-medium text-gray-900">
               자녀 정보 설정
             </p>
             {childrenList.length > 0 ? (
-              <p className="mt-0.5 text-xs text-gray-400">
-                {childrenList
-                  .map(
-                    (c) =>
-                      `${c.birth_year}년생${c.grade ? ` ${c.grade}` : ''}`
+              <div className="mt-2 flex flex-col gap-1.5">
+                {childrenList.map((c: any, i: number) => {
+                  const age = new Date().getFullYear() - c.birth_year
+                  const autoGrade = age <= 2 ? '영아' : age <= 6 ? '유아' : age <= 12 ? `초등${age-6}` : age <= 15 ? `중${age-12}` : age <= 18 ? `고${age-15}` : 'N수생/대학생'
+                  return (
+                    <div key={c.id ?? i} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-1.5">
+                      <span className="text-sm">👶</span>
+                      <span className="text-xs font-medium text-gray-700">
+                        {c.nickname || `자녀 ${i + 1}`}
+                      </span>
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-600">
+                        {age}세
+                      </span>
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-600">
+                        {autoGrade}
+                      </span>
+                    </div>
                   )
-                  .join(', ')}
-              </p>
+                })}
+              </div>
             ) : (
-              <p className="mt-0.5 text-xs text-gray-400">
+              <p className="mt-1 text-xs text-gray-400">
                 자녀 정보를 등록해주세요
               </p>
             )}
@@ -176,10 +196,10 @@ export default function MyPage() {
               >
                 <div className="flex items-center justify-between">
                   <Link
-                    to={`/academy/${review.academy_id}`}
+                    to={`/academy/${review.academy?.id ?? review.academy_id}`}
                     className="text-xs font-medium text-blue-500"
                   >
-                    {review.academy_name}
+                    {review.academy?.name ?? review.academy_name ?? '교육기관'}
                   </Link>
                   <StarRating rating={review.rating} size="sm" />
                 </div>
@@ -195,7 +215,7 @@ export default function MyPage() {
                       type="button"
                       onClick={() =>
                         navigate(
-                          `/academy/${review.academy_id}/review?edit=${review.id}`
+                          `/academy/${review.academy?.id ?? review.academy_id}/review?edit=${review.id}`
                         )
                       }
                       className="min-h-[32px] rounded-lg border border-gray-200 px-3 text-xs font-medium text-gray-600 active:bg-gray-50"
