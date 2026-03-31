@@ -222,7 +222,7 @@ def _map_categories(academy: NormalizedAcademy) -> NormalizedAcademy:
     if academy.category_slugs:
         return academy
 
-    slugs = map_categories(academy.raw_categories)
+    slugs = map_categories(academy.raw_categories, academy_name=academy.name)
     return academy.model_copy(update={"category_slugs": slugs})
 
 
