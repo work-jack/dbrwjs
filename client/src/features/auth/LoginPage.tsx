@@ -28,7 +28,19 @@ export default function LoginPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center px-6">
       {/* Logo / Title */}
       <div className="flex flex-col items-center">
-        <img src="/logo.svg" alt="육전" className="h-14" />
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-orange-100 to-amber-100">
+          <svg viewBox="0 0 64 64" className="h-14 w-14">
+            <circle cx="32" cy="28" r="14" fill="#FF8A65"/>
+            <circle cx="32" cy="28" r="11" fill="#FFCC80"/>
+            <circle cx="28" cy="26" r="2" fill="#5D4037"/>
+            <circle cx="36" cy="26" r="2" fill="#5D4037"/>
+            <path d="M27 31 Q32 36 37 31" fill="none" stroke="#5D4037" strokeWidth="1.8" strokeLinecap="round"/>
+            <path d="M20 22 Q24 12 32 12 Q40 12 44 22" fill="#8D6E63"/>
+            <path d="M26 46 C26 43 30 41 32 44 C34 41 38 43 38 46 C38 50 32 54 32 54 C32 54 26 50 26 46Z" fill="#EF5350" opacity="0.85"/>
+          </svg>
+        </div>
+        <h1 className="mt-4 text-3xl font-extrabold text-orange-600">육전</h1>
+        <p className="mt-1 text-sm text-orange-400">육아정보전쟁</p>
       </div>
 
       {/* Description */}

@@ -27,6 +27,7 @@ export default function AcademyFormPage() {
     status: 'active',
     latitude: '',
     longitude: '',
+    thumbnail_url: '',
   })
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export default function AcademyFormPage() {
           status: d.status,
           latitude: String(d.latitude),
           longitude: String(d.longitude),
+          thumbnail_url: d.thumbnail_url || '',
         })
       })
       .catch(() => setError('데이터를 불러올 수 없습니다.'))
@@ -289,6 +291,21 @@ export default function AcademyFormPage() {
             <option value="pending">대기</option>
             <option value="hidden">숨김</option>
           </select>
+        </div>
+
+        {/* Thumbnail URL */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700">대표 이미지 URL</label>
+          <input
+            name="thumbnail_url"
+            value={form.thumbnail_url}
+            onChange={handleChange}
+            placeholder="https://example.com/image.jpg"
+            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          />
+          {form.thumbnail_url && (
+            <img src={form.thumbnail_url} alt="미리보기" className="mt-2 h-24 rounded-lg object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          )}
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}

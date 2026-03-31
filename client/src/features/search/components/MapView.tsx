@@ -29,13 +29,18 @@ function getCategoryLabel(slug: string): string {
   return CATEGORY_LABELS[slug] ?? slug
 }
 
-export default function MapView() {
+interface MapViewProps {
+  hoveredAcademyId?: string | null
+}
+
+export default function MapView({ hoveredAcademyId }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<kakao.maps.Map | null>(null)
   const markersRef = useRef<kakao.maps.Marker[]>([])
   const clustererRef = useRef<kakao.maps.MarkerClusterer | null>(null)
   const overlayRef = useRef<kakao.maps.CustomOverlay | null>(null)
   const markerDataRef = useRef<Map<kakao.maps.Marker, MapAcademyItem>>(new Map())
+  const hoverOverlayRef = useRef<kakao.maps.CustomOverlay | null>(null)
   const navigate = useNavigate()
 
   const { isLoaded, error: sdkError } = useKakaoMap()
@@ -220,6 +225,37 @@ export default function MapView() {
     const academies: MapAcademyItem[] = Array.isArray(raw) ? raw : (raw as any)?.items ?? []
     updateMarkers(academies)
   }, [isLoaded, mapData, updateMarkers])
+
+  // 리스트 카드 호버 시 해당 마커에 툴팁 표시
+  useEffect(() => {
+    if (hoverOverlayRef.current) {
+      hoverOverlayRef.current.setMap(null)
+      hoverOverlayRef.current = null
+    }
+
+    if (!mapRef.current || !hoveredAcademyId) return
+
+    for (const [marker, academy] of markerDataRef.current) {
+      if (academy.id === hoveredAcademyId) {
+        const content = buildTooltipHtml([academy])
+        const overlay = new kakao.maps.CustomOverlay({
+          content,
+          position: marker.getPosition(),
+          xAnchor: 0.5,
+          yAnchor: 1.3,
+          zIndex: 10,
+        })
+        // 기존 마커 호버 오버레이 제거 (충돌 방지)
+        if (overlayRef.current) {
+          overlayRef.current.setMap(null)
+          overlayRef.current = null
+        }
+        overlay.setMap(mapRef.current)
+        hoverOverlayRef.current = overlay
+        break
+      }
+    }
+  }, [hoveredAcademyId])
 
   if (sdkError) {
     return (

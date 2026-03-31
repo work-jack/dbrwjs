@@ -21,9 +21,9 @@
   <path d="M44 18 C44 15 48 13 50 16 C52 13 56 15 56 18 C56 22 50 26 50 26 C50 26 44 22 44 18Z" fill="#EF5350" opacity="0.8"/>
 
   <!-- 육전 텍스트 -->
-  <text x="68" y="38" font-family="'Noto Sans KR', sans-serif" font-size="28" font-weight="800" fill="#E65100">육전</text>
+  <text x="68" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="800" fill="#E65100">육전</text>
 
   <!-- 서브텍스트 -->
-  <text x="130" y="28" font-family="'Noto Sans KR', sans-serif" font-size="9" fill="#FF8A65">육아정보</text>
-  <text x="130" y="40" font-family="'Noto Sans KR', sans-serif" font-size="9" fill="#FF8A65">전쟁</text>
+  <text x="130" y="28" font-family="system-ui, -apple-system, sans-serif" font-size="9" fill="#FF8A65">육아정보</text>
+  <text x="130" y="40" font-family="system-ui, -apple-system, sans-serif" font-size="9" fill="#FF8A65">전쟁</text>
 </svg>

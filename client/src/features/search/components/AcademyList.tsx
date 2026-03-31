@@ -9,6 +9,7 @@ interface AcademyListProps {
   academies: AcademySummary[]
   total: number
   isLoading: boolean
+  onHoverAcademy?: (id: string | null) => void
 }
 
 function SkeletonCard() {
@@ -37,7 +38,7 @@ function SkeletonCard() {
   )
 }
 
-export default function AcademyList({ academies, total, isLoading }: AcademyListProps) {
+export default function AcademyList({ academies, total, isLoading, onHoverAcademy }: AcademyListProps) {
   const viewMode = useUiStore((s) => s.viewMode)
   const parentRef = useRef<HTMLDivElement>(null)
 
@@ -121,7 +122,11 @@ export default function AcademyList({ academies, total, isLoading }: AcademyList
                   transform: `translateY(${virtualItem.start}px)`,
                 }}
               >
-                <div className={viewMode === 'card' ? 'pb-3' : 'pb-2'}>
+                <div
+                  className={viewMode === 'card' ? 'pb-3' : 'pb-2'}
+                  onMouseEnter={() => onHoverAcademy?.(academy.id)}
+                  onMouseLeave={() => onHoverAcademy?.(null)}
+                >
                   <AcademyCard academy={academy} variant={viewMode} />
                 </div>
               </div>

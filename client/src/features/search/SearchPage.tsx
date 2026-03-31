@@ -15,6 +15,7 @@ export default function SearchPage() {
   const query = useSearchStore((s) => s.query)
 
   const [localQuery, setLocalQuery] = useState('')
+  const [hoveredAcademyId, setHoveredAcademyId] = useState<string | null>(null)
 
   useEffect(() => {
     const q = searchParams.get('q') ?? ''
@@ -106,7 +107,7 @@ export default function SearchPage() {
 
       {/* Map */}
       <div className="shrink-0">
-        <MapView />
+        <MapView hoveredAcademyId={hoveredAcademyId} />
       </div>
 
       {/* Bottom sheet drag handle */}
@@ -120,6 +121,7 @@ export default function SearchPage() {
           academies={academies}
           total={total}
           isLoading={isLoading}
+          onHoverAcademy={setHoveredAcademyId}
         />
       </div>
     </div>
