@@ -15,7 +15,10 @@ from app.common.exceptions import (
 )
 from app.config import settings
 from app.domains.ai.models import AiRecommendation
-from app.domains.ai.prompts import SYSTEM_PROMPT, VALID_CATEGORY_SLUGS, build_user_prompt
+from app.domains.ai.prompts import (
+    SYSTEM_PROMPT, VALID_CATEGORY_SLUGS, ALLOWED_INTERESTS, ALLOWED_CONCERNS,
+    build_user_prompt,
+)
 from app.domains.ai.schemas import (
     CategoryRecommendation,
     RecommendationResponse,
@@ -122,11 +125,17 @@ async def submit_survey(
                 f"{days_remaining}일 후에 다시 추천받을 수 있습니다."
             )
 
+    # 입력값 검증 — 허용된 값만 통과 (prompt injection 방지)
+    valid_interests = [i for i in request.interests if i in ALLOWED_INTERESTS]
+    valid_concerns = [c for c in request.concerns if c in ALLOWED_CONCERNS]
+    if not valid_interests:
+        raise BadRequestException("유효한 관심 분야를 1개 이상 선택해주세요.")
+
     child_age = _current_year() - child.birth_year
 
     # Call OpenAI API or mock
     start_time = time.time()
-    ai_result = await _call_openai_api(child_age, child.grade, request.interests, request.concerns)
+    ai_result = await _call_openai_api(child_age, child.grade, valid_interests, valid_concerns)
     elapsed_ms = int((time.time() - start_time) * 1000)
 
     # Save to DB (keep history, don't delete old ones)
@@ -161,7 +170,10 @@ async def _call_openai_api(
     try:
         from openai import AsyncOpenAI
 
-        client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+        # 싱글톤 클라이언트
+        if not hasattr(_call_openai_api, "_client"):
+            _call_openai_api._client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+        client = _call_openai_api._client
         user_prompt = build_user_prompt(child_age, child_grade, interests, concerns)
 
         response = await client.chat.completions.create(

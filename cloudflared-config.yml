@@ -1,0 +1,11 @@
+# Cloudflare Tunnel 설정
+# 모든 요청을 FastAPI(8006)로 전달 — API + 정적 파일 모두 서빙
+
+tunnel: 67965630-c759-4a6d-b5c2-c9f189a0ad24
+
+ingress:
+  - hostname: yukjeon.over-bit.com
+    service: http://localhost:8006
+
+  # 기본 (필수)
+  - service: http_status:404
