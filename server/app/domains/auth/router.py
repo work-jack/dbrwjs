@@ -8,7 +8,6 @@ from app.domains.auth import service
 from app.domains.auth.schemas import (
     AdminLoginRequest,
     AdminPasswordChangeRequest,
-    NaverOAuthLoginRequest,
     OAuthLoginRequest,
     RefreshTokenRequest,
 )
@@ -22,15 +21,6 @@ async def kakao_login(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     data = await service.login_with_kakao(db, body.code, body.redirect_uri)
-    return {"success": True, "data": data, "message": ""}
-
-
-@router.post("/naver")
-async def naver_login(
-    body: NaverOAuthLoginRequest,
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    data = await service.login_with_naver(db, body.code, body.state, body.redirect_uri)
     return {"success": True, "data": data, "message": ""}
 
 

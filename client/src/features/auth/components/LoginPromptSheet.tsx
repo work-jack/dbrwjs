@@ -1,9 +1,5 @@
 import { Drawer } from 'vaul'
 
-function generateState(): string {
-  return Math.random().toString(36).substring(2, 15)
-}
-
 function handleKakaoLogin() {
   const clientId = import.meta.env.VITE_KAKAO_CLIENT_ID
   const redirectUri = `${window.location.origin}/oauth/kakao/callback`
@@ -12,19 +8,6 @@ function handleKakaoLogin() {
     window.location.pathname + window.location.search
   )
   const url = `https://kauth.kakao.com/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code`
-  window.location.href = url
-}
-
-function handleNaverLogin() {
-  const clientId = import.meta.env.VITE_NAVER_CLIENT_ID
-  const redirectUri = `${window.location.origin}/oauth/naver/callback`
-  const state = generateState()
-  sessionStorage.setItem('oauth_naver_state', state)
-  sessionStorage.setItem(
-    'returnUrl',
-    window.location.pathname + window.location.search
-  )
-  const url = `https://nid.naver.com/oauth2.0/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&state=${state}`
   window.location.href = url
 }
 

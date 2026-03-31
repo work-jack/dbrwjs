@@ -15,20 +15,10 @@ import { useAuthStore } from '@/stores/authStore'
 import Spinner from '@/shared/components/Spinner'
 import { showToast } from '@/shared/components/Toast'
 import type { Child } from '@/types/user'
+import { getAutoGrade } from '@/shared/utils/childAge'
 
 const MAX_CHILDREN = 5
 const CURRENT_YEAR = new Date().getFullYear()
-
-function getAutoGrade(birthYear: number): string {
-  const age = new Date().getFullYear() - birthYear
-  if (age <= 2) return '영아'
-  if (age <= 6) return '유아'
-  if (age >= 7 && age <= 12) return `초등${age - 6}`
-  if (age >= 13 && age <= 15) return `중${age - 12}`
-  if (age >= 16 && age <= 18) return `고${age - 15}`
-  if (age >= 19) return 'N수생/대학생'
-  return ''
-}
 
 interface ChildFormState {
   id: string

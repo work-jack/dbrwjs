@@ -8,6 +8,7 @@ import { logout as logoutApi, withdraw as withdrawApi } from '@/api/auth'
 import StarRating from '@/shared/components/StarRating'
 import Spinner from '@/shared/components/Spinner'
 import { showToast } from '@/shared/components/Toast'
+import { getAutoGrade } from '@/shared/utils/childAge'
 
 function formatDate(dateStr: string): string {
   const d = new Date(dateStr)
@@ -127,7 +128,7 @@ export default function MyPage() {
               <div className="mt-2 flex flex-col gap-1.5">
                 {childrenList.map((c: any, i: number) => {
                   const age = new Date().getFullYear() - c.birth_year
-                  const autoGrade = age <= 2 ? '영아' : age <= 6 ? '유아' : age <= 12 ? `초등${age-6}` : age <= 15 ? `중${age-12}` : age <= 18 ? `고${age-15}` : 'N수생/대학생'
+                  const autoGrade = getAutoGrade(c.birth_year)
                   return (
                     <div key={c.id ?? i} className="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-1.5">
                       <span className="text-sm">👶</span>

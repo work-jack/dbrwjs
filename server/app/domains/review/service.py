@@ -201,6 +201,9 @@ async def update_review(
         child_grade=data.child_grade,
     )
 
+    # Update academy rating cache
+    await _update_academy_rating(db, review.academy_id)
+
     return {
         "id": review.id,
         "academy_id": review.academy_id,

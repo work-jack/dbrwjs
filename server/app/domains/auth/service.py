@@ -12,7 +12,7 @@ from app.common.security import (
     hash_token,
 )
 from app.domains.auth import repository as auth_repo
-from app.domains.auth.providers import kakao, naver
+from app.domains.auth.providers import kakao
 from app.domains.auth.schemas import (
     AdminLoginResponse,
     AdminLoginUserInfo,
@@ -45,21 +45,6 @@ async def login_with_kakao(
         )
 
     return await _oauth_login_or_register(db, "kakao", user_info)
-
-
-async def login_with_naver(
-    db: AsyncSession, code: str, state: str, redirect_uri: str
-) -> LoginResponse:
-    try:
-        access_token = await naver.exchange_code(code, state, redirect_uri)
-        user_info = await naver.get_user_info(access_token)
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="네이버 인증에 실패했습니다.",
-        )
-
-    return await _oauth_login_or_register(db, "naver", user_info)
 
 
 async def _oauth_login_or_register(

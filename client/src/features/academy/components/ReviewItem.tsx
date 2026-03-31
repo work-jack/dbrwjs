@@ -136,7 +136,7 @@ export default function ReviewItem({ review }: ReviewItemProps) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-medium text-gray-600">
-                    {maskName(comment.user_nickname)}
+                    {maskName(comment.user?.nickname ?? comment.user_nickname ?? '익명')}
                   </span>
                   <span className="text-[10px] text-gray-300">
                     {formatDate(comment.created_at)}
@@ -146,7 +146,7 @@ export default function ReviewItem({ review }: ReviewItemProps) {
                   {comment.content}
                 </p>
               </div>
-              {user?.id === comment.user_id && (
+              {user?.id === (comment.user?.id ?? comment.user_id) && (
                 <button
                   type="button"
                   onClick={() => deleteCommentMutation.mutate(comment.id)}

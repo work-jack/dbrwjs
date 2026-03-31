@@ -5,11 +5,12 @@ import type { Review, ReviewCreateData, ReviewUpdateData, ReviewComment } from '
 export function getAcademyReviews(
   academyId: string,
   page = 1,
-  sort = 'latest'
+  sort = 'latest',
+  size?: number
 ): Promise<PaginatedResponse<Review>> {
-  return apiClient.get(
-    `/academies/${academyId}/reviews?page=${page}&sort=${sort}`
-  )
+  const params = new URLSearchParams({ page: String(page), sort })
+  if (size != null) params.set('size', String(size))
+  return apiClient.get(`/academies/${academyId}/reviews?${params.toString()}`)
 }
 
 export function getRecentReviews(): Promise<ApiResponse<Review[]>> {

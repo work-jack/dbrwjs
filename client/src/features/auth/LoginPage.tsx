@@ -13,15 +13,6 @@ function handleKakaoLogin() {
   window.location.href = url
 }
 
-function handleNaverLogin() {
-  const clientId = import.meta.env.VITE_NAVER_CLIENT_ID
-  const redirectUri = `${window.location.origin}/oauth/naver/callback`
-  const state = generateState()
-  sessionStorage.setItem('oauth_naver_state', state)
-  const url = `https://nid.naver.com/oauth2.0/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&state=${state}`
-  window.location.href = url
-}
-
 export default function LoginPage() {
   const navigate = useNavigate()
 

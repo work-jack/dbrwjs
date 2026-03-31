@@ -8,12 +8,6 @@ class OAuthLoginRequest(BaseModel):
     redirect_uri: str
 
 
-class NaverOAuthLoginRequest(BaseModel):
-    code: str
-    state: str
-    redirect_uri: str
-
-
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
 

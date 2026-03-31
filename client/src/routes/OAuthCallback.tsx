@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
-import { loginWithKakao, loginWithNaver } from '@/api/auth'
+import { loginWithKakao } from '@/api/auth'
 import Spinner from '@/shared/components/Spinner'
 
 export default function OAuthCallback() {
@@ -19,7 +19,6 @@ export default function OAuthCallback() {
     }
 
     const isKakao = location.pathname.includes('/kakao/')
-    const isNaver = location.pathname.includes('/naver/')
 
     async function handleLogin() {
       try {
@@ -33,18 +32,6 @@ export default function OAuthCallback() {
           }
           const redirectUri = `${window.location.origin}/oauth/kakao/callback`
           const res = await loginWithKakao(code!, redirectUri)
-          const d = res.data
-          login(d.user, { access_token: d.access_token, refresh_token: d.refresh_token, expires_in: d.expires_in })
-        } else if (isNaver) {
-          const state = searchParams.get('state') ?? ''
-          const savedState = sessionStorage.getItem('oauth_naver_state')
-          sessionStorage.removeItem('oauth_naver_state')
-          if (!savedState || state !== savedState) {
-            setError('잘못된 인증 요청입니다. 다시 시도해주세요.')
-            return
-          }
-          const redirectUri = `${window.location.origin}/oauth/naver/callback`
-          const res = await loginWithNaver(code!, state, redirectUri)
           const d = res.data
           login(d.user, { access_token: d.access_token, refresh_token: d.refresh_token, expires_in: d.expires_in })
         } else {

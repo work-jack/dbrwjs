@@ -36,8 +36,9 @@ export interface ReviewUpdateData {
 export interface ReviewComment {
   id: string
   review_id: string
-  user_id: string
-  user_nickname: string
+  user?: { id: string; nickname: string } | null
+  user_id?: string
+  user_nickname?: string
   content: string
   created_at: string
 }

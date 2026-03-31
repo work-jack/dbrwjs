@@ -37,8 +37,8 @@ export default function ReviewSection({
   const [expanded, setExpanded] = useState(false)
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['academyReviews', academyId],
-    queryFn: () => getAcademyReviews(academyId),
+    queryKey: ['academyReviews', academyId, expanded],
+    queryFn: () => getAcademyReviews(academyId, 1, 'latest', expanded ? 100 : 5),
     enabled: !!academyId,
     staleTime: 30_000,
   })
