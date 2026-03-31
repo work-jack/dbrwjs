@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { getRecommendation, submitSurvey } from '@/api/ai'
+import { getMyChildren } from '@/api/users'
 import LoginPromptSheet from '@/features/auth/components/LoginPromptSheet'
 import ChildSelector from './components/ChildSelector'
+import PersonalitySelector from './components/PersonalitySelector'
 import InterestSelector from './components/InterestSelector'
 import ConcernSelector from './components/ConcernSelector'
+import ParentPreferenceSelector from './components/ParentPreferenceSelector'
 import ResultView from './components/ResultView'
 import Spinner from '@/shared/components/Spinner'
 import type { Child } from '@/types/user'
 import type { AiRecommendation } from '@/types/ai'
 
-type Step = 1 | 2 | 3 | 4
+type Step = 1 | 2 | 3 | 4 | 5 | 6
 
 export default function AiRecommendPage() {
   const { user, isAuthenticated } = useAuthStore()
@@ -18,8 +22,24 @@ export default function AiRecommendPage() {
 
   const [step, setStep] = useState<Step>(1)
   const [selectedChild, setSelectedChild] = useState<Child | null>(null)
+
+  // Step 2: 아이 성향
+  const [childGender, setChildGender] = useState<string | null>(null)
+  const [childPersonality, setChildPersonality] = useState<string[]>([])
+  const [learningStyle, setLearningStyle] = useState<string | null>(null)
+
+  // Step 3: 관심 분야
   const [interests, setInterests] = useState<string[]>([])
+
+  // Step 4: 고민/목표
   const [concerns, setConcerns] = useState<string[]>([])
+
+  // Step 5: 부모 성향
+  const [educationPriority, setEducationPriority] = useState<string | null>(
+    null
+  )
+  const [preferredStyle, setPreferredStyle] = useState<string | null>(null)
+  const [budgetRange, setBudgetRange] = useState<string | null>(null)
 
   const [recommendation, setRecommendation] =
     useState<AiRecommendation | null>(null)
@@ -30,8 +50,17 @@ export default function AiRecommendPage() {
   const [isLoadingResult, setIsLoadingResult] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const children = user?.children ?? []
-  const childIds = children.map((c) => c.id).join(',')
+  // 자녀 목록을 API에서 직접 가져옴 (user 객체에 children이 없을 수 있음)
+  const { data: childrenData } = useQuery({
+    queryKey: ['myChildren'],
+    queryFn: getMyChildren,
+    enabled: isAuthenticated,
+  })
+  const rawChildren = childrenData?.data
+  const children: Child[] = Array.isArray(rawChildren)
+    ? rawChildren
+    : ((rawChildren as any)?.items ?? [])
+  const childIds = children.map((c: Child) => c.id).join(',')
 
   // Check which children already have recommendations
   useEffect(() => {
@@ -53,20 +82,33 @@ export default function AiRecommendPage() {
     void checkRecommendations()
   }, [isAuthenticated, childIds])
 
-  const handleSelectChild = useCallback((child: Child) => {
-    setSelectedChild(child)
+  const resetState = useCallback(() => {
+    setChildGender(null)
+    setChildPersonality([])
+    setLearningStyle(null)
     setInterests([])
     setConcerns([])
+    setEducationPriority(null)
+    setPreferredStyle(null)
+    setBudgetRange(null)
     setRecommendation(null)
     setError(null)
-    setStep(2)
   }, [])
+
+  const handleSelectChild = useCallback(
+    (child: Child) => {
+      setSelectedChild(child)
+      resetState()
+      setStep(2)
+    },
+    [resetState]
+  )
 
   const handleViewResult = useCallback(async (child: Child) => {
     setSelectedChild(child)
     setIsLoadingResult(true)
     setError(null)
-    setStep(4)
+    setStep(6)
 
     try {
       const res = await getRecommendation(child.id)
@@ -98,17 +140,33 @@ export default function AiRecommendPage() {
     )
   }, [])
 
+  const handleTogglePersonality = useCallback((value: string) => {
+    setChildPersonality((prev) =>
+      prev.includes(value)
+        ? prev.filter((p) => p !== value)
+        : prev.length < 2
+          ? [...prev, value]
+          : prev
+    )
+  }, [])
+
   const handleSubmit = useCallback(async () => {
     if (!selectedChild) return
     setIsSubmitting(true)
     setError(null)
-    setStep(4)
+    setStep(6)
 
     try {
       const res = await submitSurvey({
         child_id: selectedChild.id,
+        child_gender: childGender ?? undefined,
+        child_personality: childPersonality,
+        learning_style: learningStyle ?? undefined,
         interests,
         concerns,
+        education_priority: educationPriority ?? undefined,
+        preferred_style: preferredStyle ?? undefined,
+        budget_range: budgetRange ?? undefined,
       })
       setRecommendation(res.data)
       setRecommendationMap((prev) => {
@@ -137,16 +195,23 @@ export default function AiRecommendPage() {
     } finally {
       setIsSubmitting(false)
     }
-  }, [selectedChild, interests, concerns])
+  }, [
+    selectedChild,
+    childGender,
+    childPersonality,
+    learningStyle,
+    interests,
+    concerns,
+    educationPriority,
+    preferredStyle,
+    budgetRange,
+  ])
 
   const handleRetry = useCallback(() => {
     if (!selectedChild) return
-    setInterests([])
-    setConcerns([])
-    setRecommendation(null)
-    setError(null)
+    resetState()
     setStep(2)
-  }, [selectedChild])
+  }, [selectedChild, resetState])
 
   const handleBack = useCallback(() => {
     if (step === 2) {
@@ -154,14 +219,15 @@ export default function AiRecommendPage() {
     } else if (step === 3) {
       setStep(2)
     } else if (step === 4) {
+      setStep(3)
+    } else if (step === 5) {
+      setStep(4)
+    } else if (step === 6) {
       setStep(1)
       setSelectedChild(null)
-      setInterests([])
-      setConcerns([])
-      setRecommendation(null)
-      setError(null)
+      resetState()
     }
-  }, [step])
+  }, [step, resetState])
 
   // Login check
   if (!isAuthenticated) {
@@ -197,6 +263,14 @@ export default function AiRecommendPage() {
     )
   }
 
+  const STEP_LABELS = [
+    '자녀 선택',
+    '아이 성향',
+    '관심 분야',
+    '고민 / 목표',
+    '부모 성향',
+  ]
+
   return (
     <div className="pb-24">
       {/* Header */}
@@ -225,11 +299,11 @@ export default function AiRecommendPage() {
         <h1 className="text-base font-bold text-gray-900">AI 맞춤 추천</h1>
       </div>
 
-      {/* Progress bar */}
-      {step < 4 && (
+      {/* Progress bar - show for steps 1-5 */}
+      {step < 6 && (
         <div className="px-4 pt-4 pb-2">
           <div className="flex gap-1.5">
-            {[1, 2, 3].map((s) => (
+            {[1, 2, 3, 4, 5].map((s) => (
               <div
                 key={s}
                 className={`h-1 flex-1 rounded-full transition-colors ${
@@ -239,11 +313,7 @@ export default function AiRecommendPage() {
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-400">
-            {step === 1
-              ? '자녀 선택'
-              : step === 2
-                ? '관심 분야'
-                : '고민 / 목표'}
+            {STEP_LABELS[step - 1]}
           </p>
         </div>
       )}
@@ -266,23 +336,48 @@ export default function AiRecommendPage() {
       )}
 
       {step === 2 && (
-        <InterestSelector
-          selected={interests}
-          onToggle={handleToggleInterest}
+        <PersonalitySelector
+          gender={childGender}
+          personality={childPersonality}
+          learningStyle={learningStyle}
+          onGenderChange={setChildGender}
+          onPersonalityToggle={handleTogglePersonality}
+          onLearningStyleChange={setLearningStyle}
           onNext={() => setStep(3)}
         />
       )}
 
       {step === 3 && (
+        <InterestSelector
+          selected={interests}
+          onToggle={handleToggleInterest}
+          onNext={() => setStep(4)}
+        />
+      )}
+
+      {step === 4 && (
         <ConcernSelector
           selected={concerns}
           onToggle={handleToggleConcern}
+          onSubmit={() => setStep(5)}
+          isSubmitting={false}
+        />
+      )}
+
+      {step === 5 && (
+        <ParentPreferenceSelector
+          educationPriority={educationPriority}
+          preferredStyle={preferredStyle}
+          budgetRange={budgetRange}
+          onPriorityChange={setEducationPriority}
+          onStyleChange={setPreferredStyle}
+          onBudgetChange={setBudgetRange}
           onSubmit={() => void handleSubmit()}
           isSubmitting={isSubmitting}
         />
       )}
 
-      {step === 4 && (
+      {step === 6 && (
         <>
           {(isSubmitting || isLoadingResult) && !recommendation ? (
             <div className="flex flex-col items-center justify-center pt-20">

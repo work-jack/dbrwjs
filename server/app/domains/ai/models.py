@@ -7,6 +7,7 @@ from sqlalchemy import (
     Index,
     Integer,
     SmallInteger,
+    String,
     Text,
     func,
 )
@@ -30,8 +31,14 @@ class AiRecommendation(Base):
     )
     child_age: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     child_grade: Mapped[str | None] = mapped_column(Text)
+    child_gender: Mapped[str | None] = mapped_column(String(10))
+    child_personality: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    learning_style: Mapped[str | None] = mapped_column(String(50))
     interests: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     concerns: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    education_priority: Mapped[str | None] = mapped_column(String(50))
+    preferred_style: Mapped[str | None] = mapped_column(String(20))
+    budget_range: Mapped[str | None] = mapped_column(String(20))
     recommended_categories: Mapped[dict | None] = mapped_column(JSONB)
     advice: Mapped[str | None] = mapped_column(Text)
     response_time_ms: Mapped[int | None] = mapped_column(Integer)

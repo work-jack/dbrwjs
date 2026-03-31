@@ -33,7 +33,8 @@ export default function OAuthCallback() {
           }
           const redirectUri = `${window.location.origin}/oauth/kakao/callback`
           const res = await loginWithKakao(code!, redirectUri)
-          login(res.data.user, res.data.tokens)
+          const d = res.data
+          login(d.user, { access_token: d.access_token, refresh_token: d.refresh_token, expires_in: d.expires_in })
         } else if (isNaver) {
           const state = searchParams.get('state') ?? ''
           const savedState = sessionStorage.getItem('oauth_naver_state')
@@ -44,7 +45,8 @@ export default function OAuthCallback() {
           }
           const redirectUri = `${window.location.origin}/oauth/naver/callback`
           const res = await loginWithNaver(code!, state, redirectUri)
-          login(res.data.user, res.data.tokens)
+          const d = res.data
+          login(d.user, { access_token: d.access_token, refresh_token: d.refresh_token, expires_in: d.expires_in })
         } else {
           setError('알 수 없는 로그인 방식입니다.')
           return

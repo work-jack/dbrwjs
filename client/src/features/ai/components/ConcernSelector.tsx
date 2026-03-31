@@ -67,7 +67,7 @@ export default function ConcernSelector({
         onClick={onSubmit}
         className="mt-8 w-full rounded-xl bg-blue-500 py-3.5 text-base font-semibold text-white disabled:bg-gray-200 disabled:text-gray-400"
       >
-        {isSubmitting ? 'AI 분석 중...' : 'AI 추천받기'}
+        {isSubmitting ? 'AI 분석 중...' : '다음'}
       </button>
     </div>
   )

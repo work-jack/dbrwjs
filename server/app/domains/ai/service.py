@@ -16,7 +16,10 @@ from app.common.exceptions import (
 from app.config import settings
 from app.domains.ai.models import AiRecommendation
 from app.domains.ai.prompts import (
-    SYSTEM_PROMPT, VALID_CATEGORY_SLUGS, ALLOWED_INTERESTS, ALLOWED_CONCERNS,
+    SYSTEM_PROMPT, VALID_CATEGORY_SLUGS,
+    ALLOWED_INTERESTS, ALLOWED_CONCERNS,
+    ALLOWED_GENDERS, ALLOWED_PERSONALITIES, ALLOWED_LEARNING_STYLES,
+    ALLOWED_PRIORITIES, ALLOWED_STYLES, ALLOWED_BUDGETS,
     build_user_prompt,
 )
 from app.domains.ai.schemas import (
@@ -131,11 +134,21 @@ async def submit_survey(
     if not valid_interests:
         raise BadRequestException("유효한 관심 분야를 1개 이상 선택해주세요.")
 
+    valid_gender = request.child_gender if request.child_gender in ALLOWED_GENDERS else None
+    valid_personality = [p for p in request.child_personality if p in ALLOWED_PERSONALITIES][:2]
+    valid_learning = request.learning_style if request.learning_style in ALLOWED_LEARNING_STYLES else None
+    valid_priority = request.education_priority if request.education_priority in ALLOWED_PRIORITIES else None
+    valid_style = request.preferred_style if request.preferred_style in ALLOWED_STYLES else None
+    valid_budget = request.budget_range if request.budget_range in ALLOWED_BUDGETS else None
+
     child_age = _current_year() - child.birth_year
 
     # Call OpenAI API or mock
     start_time = time.time()
-    ai_result = await _call_openai_api(child_age, child.grade, valid_interests, valid_concerns)
+    ai_result = await _call_openai_api(
+        child_age, child.grade, valid_gender, valid_personality, valid_learning,
+        valid_interests, valid_concerns, valid_priority, valid_style, valid_budget,
+    )
     elapsed_ms = int((time.time() - start_time) * 1000)
 
     # Save to DB (keep history, don't delete old ones)
@@ -144,8 +157,14 @@ async def submit_survey(
         child_id=request.child_id,
         child_age=child_age,
         child_grade=child.grade,
+        child_gender=valid_gender,
+        child_personality=valid_personality or None,
+        learning_style=valid_learning,
         interests=request.interests,
         concerns=request.concerns,
+        education_priority=valid_priority,
+        preferred_style=valid_style,
+        budget_range=valid_budget,
         recommended_categories=ai_result["recommended_categories"],
         advice=ai_result["advice"],
         response_time_ms=elapsed_ms,
@@ -160,12 +179,18 @@ async def submit_survey(
 async def _call_openai_api(
     child_age: int,
     child_grade: str | None,
+    child_gender: str | None,
+    child_personality: list[str],
+    learning_style: str | None,
     interests: list[str],
     concerns: list[str],
+    education_priority: str | None,
+    preferred_style: str | None,
+    budget_range: str | None,
 ) -> dict:
     """Call OpenAI API or return mock if no API key."""
     if not settings.OPENAI_API_KEY:
-        return _mock_response(interests)
+        return _mock_response(interests, education_priority)
 
     try:
         from openai import AsyncOpenAI
@@ -174,7 +199,10 @@ async def _call_openai_api(
         if not hasattr(_call_openai_api, "_client"):
             _call_openai_api._client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
         client = _call_openai_api._client
-        user_prompt = build_user_prompt(child_age, child_grade, interests, concerns)
+        user_prompt = build_user_prompt(
+            child_age, child_grade, child_gender, child_personality, learning_style,
+            interests, concerns, education_priority, preferred_style, budget_range,
+        )
 
         response = await client.chat.completions.create(
             model="gpt-4o-mini",
@@ -206,13 +234,13 @@ async def _call_openai_api(
         }
     except json.JSONDecodeError:
         logger.exception("Failed to parse OpenAI API response")
-        return _mock_response(interests)
+        return _mock_response(interests, education_priority)
     except Exception:
         logger.exception("OpenAI API call failed")
-        return _mock_response(interests)
+        return _mock_response(interests, education_priority)
 
 
-def _mock_response(interests: list[str]) -> dict:
+def _mock_response(interests: list[str], education_priority: str | None = None) -> dict:
     """Return mock response for testing when API key is not set."""
     # Map interests to category slugs
     interest_to_slug = {
@@ -260,10 +288,19 @@ def _mock_response(interests: list[str]) -> dict:
             selected.append({"slug": slug, "name": name, "reason": reason})
             used_slugs.add(slug)
 
+    priority_advice = {
+        "성적향상": "학업 성취를 위해 기초부터 탄탄히 다지는 것이 중요합니다. ",
+        "인성발달": "다양한 사회적 경험을 통해 바른 인성을 키워주세요. ",
+        "재능개발": "아이의 잠재력을 발견하고 키워주는 활동에 집중해보세요. ",
+        "체력증진": "규칙적인 신체 활동으로 건강한 체력을 만들어주세요. ",
+    }
+    extra = priority_advice.get(education_priority or "", "")
+
     return {
         "recommended_categories": selected[:3],
         "advice": (
-            "아이의 관심 분야와 발달 단계를 고려한 추천입니다. "
+            f"아이의 관심 분야와 발달 단계, 성격을 종합적으로 고려한 추천입니다. "
+            f"{extra}"
             "아이가 즐겁게 참여할 수 있는 환경을 만들어주세요. "
             "한 번에 너무 많은 활동보다는 2~3가지에 집중하는 것이 효과적입니다. "
             "아이의 반응을 관찰하면서 흥미를 보이는 분야를 깊이 있게 탐구할 수 있도록 지원해주세요."

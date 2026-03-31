@@ -35,6 +35,7 @@ export default function MyPage() {
   const { data: savedData, isLoading: savedLoading } = useQuery({
     queryKey: ['mySavedAcademies'],
     queryFn: () => getMySavedAcademies(1),
+    staleTime: 0, // 항상 최신 데이터 (북마크 토글 반영)
   })
 
   const logoutMutation = useMutation({

@@ -1,32 +1,33 @@
+export interface CostDetail {
+  monthly_cost?: number | null
+  sessions_per_week?: number | null
+  label?: string | null
+}
+
+export interface OperationDetail {
+  hours?: string | null
+  target?: string | null
+  capacity?: string | null
+}
+
 export interface Academy {
   id: string
   name: string
   categories: { slug: string; name: string; icon_url?: string | null }[]
   address: string
-  region_depth1?: string
-  region_depth2?: string
-  region_depth3?: string
   lat: number
   lng: number
-  phone?: string
+  phone?: string | null
   rating_avg: number
   review_count: number
-  monthly_cost_min?: number | null
-  monthly_cost_max?: number | null
-  cost_info?: string | null
-  cost_label?: string | null
-  target_ages?: string | null
-  age_min?: number | null
-  age_max?: number | null
-  operating_hours?: string | null
-  capacity?: number | null
+  age_range?: string | null
   description?: string | null
   images: string[]
+  cost?: CostDetail | null
+  operation?: OperationDetail | null
   is_saved?: boolean
   has_trial_class?: boolean
-  distance_m?: number | null
   created_at: string
-  updated_at: string
   recent_reviews?: ReviewBrief[]
 }
 

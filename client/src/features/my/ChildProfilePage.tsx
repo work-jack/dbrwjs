@@ -74,8 +74,10 @@ export default function ChildProfilePage() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (data?.data) {
-      setChildren(data.data.map((c) => toFormState(c)))
+    const raw = data?.data
+    const items: Child[] = Array.isArray(raw) ? raw : (raw as any)?.items ?? []
+    if (items.length > 0 || data) {
+      setChildren(items.map((c: Child) => toFormState(c)))
     }
   }, [data])
 
@@ -86,12 +88,8 @@ export default function ChildProfilePage() {
         birth_year: child.birth_year,
         grade: child.grade || null,
       }),
-    onSuccess: (res) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myChildren'] })
-      // Update user store with new child
-      if (user) {
-        setUser({ ...user, children: [...user.children, res.data] })
-      }
       showToast('자녀 정보가 추가되었습니다', 'success')
     },
     onError: () => {

@@ -4,21 +4,11 @@ interface CostInfoProps {
   academy: Academy
 }
 
-function formatCost(cost: number): string {
-  if (cost >= 10000) {
-    const man = Math.floor(cost / 10000)
-    const remainder = cost % 10000
-    return remainder > 0 ? `${man}만 ${remainder.toLocaleString()}원` : `${man}만원`
-  }
-  return `${cost.toLocaleString()}원`
-}
-
 export default function CostInfo({ academy }: CostInfoProps) {
-  const hasCost = academy.monthly_cost_min != null
-  const hasLabel = !!academy.cost_label
-  const hasInfo = !!academy.cost_info
+  const cost = academy.cost
+  const hasCost = cost?.monthly_cost != null || cost?.label
 
-  if (!hasCost && !hasLabel && !hasInfo) {
+  if (!hasCost) {
     return (
       <section className="px-4 py-5">
         <div className="flex items-center gap-2">
@@ -40,22 +30,14 @@ export default function CostInfo({ academy }: CostInfoProps) {
         </svg>
         <h2 className="text-base font-bold text-gray-900">비용 정보</h2>
       </div>
-      <div className="mt-3 rounded-2xl border border-blue-100 bg-blue-50/50 px-4 py-4">
-        {hasLabel && (
-          <p className="text-base font-semibold text-blue-700">
-            {academy.cost_label}
-          </p>
+      <div className="mt-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+        {cost?.label && (
+          <p className="text-lg font-bold text-blue-700">{cost.label}</p>
         )}
-        {!hasLabel && hasCost && (
-          <p className="text-base font-semibold text-blue-700">
-            월 {formatCost(academy.monthly_cost_min!)}
-            {academy.monthly_cost_max != null && academy.monthly_cost_max !== academy.monthly_cost_min
-              ? ` ~ ${formatCost(academy.monthly_cost_max)}`
-              : ''}
+        {cost?.monthly_cost != null && !cost?.label && (
+          <p className="text-lg font-bold text-blue-700">
+            월 {Math.round(cost.monthly_cost / 10000)}만원
           </p>
-        )}
-        {hasInfo && (
-          <p className="mt-1.5 text-sm text-gray-500">{academy.cost_info}</p>
         )}
       </div>
     </section>

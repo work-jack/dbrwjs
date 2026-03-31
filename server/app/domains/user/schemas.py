@@ -37,7 +37,6 @@ class ChildResponse(BaseModel):
     id: UUID
     nickname: str | None = None
     birth_year: int
-    age: int
     grade: str | None = None
     created_at: datetime
 
@@ -45,14 +44,14 @@ class ChildResponse(BaseModel):
 
 
 class ChildCreateRequest(BaseModel):
-    nickname: str | None = Field(default=None, min_length=2, max_length=20)
-    birth_year: int = Field(..., ge=2010, le=2026)
+    nickname: str | None = Field(default=None, max_length=20)
+    birth_year: int = Field(..., ge=2000, le=2026)
     grade: str | None = None
 
 
 class ChildUpdateRequest(BaseModel):
-    nickname: str | None = Field(default=None, min_length=2, max_length=20)
-    birth_year: int = Field(..., ge=2010, le=2026)
+    nickname: str | None = Field(default=None, max_length=20)
+    birth_year: int = Field(..., ge=2000, le=2026)
     grade: str | None = None
 
 

@@ -1,7 +1,13 @@
 export interface SurveyData {
   child_id: string
+  child_gender?: string
+  child_personality: string[]
+  learning_style?: string
   interests: string[]
   concerns: string[]
+  education_priority?: string
+  preferred_style?: string
+  budget_range?: string
 }
 
 export interface CategoryRecommendation {
