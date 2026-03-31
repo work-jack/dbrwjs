@@ -80,6 +80,15 @@ class ApiClient {
         useAuthStore.getState().logout()
       }
 
+      if (response.status === 429) {
+        const error: ApiError = {
+          message: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.',
+          status: 429,
+          code: 'RATE_LIMIT_EXCEEDED',
+        }
+        throw error
+      }
+
       const error: ApiError = {
         message: 'Request failed',
         status: response.status,

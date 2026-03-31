@@ -2,8 +2,6 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
@@ -20,8 +18,7 @@ from app.domains.academy.schemas import (
     SaveToggleResponse,
 )
 from app.common.pagination import PaginatedResponse
-
-limiter = Limiter(key_func=get_remote_address)
+from app.limiter import limiter
 
 router = APIRouter(prefix="/api/v1", tags=["academies"])
 

@@ -2,16 +2,13 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.dependencies import get_current_user_required, get_db
 from app.domains.ai import service
 from app.domains.ai.schemas import SurveyRequest
-
-limiter = Limiter(key_func=get_remote_address)
+from app.limiter import limiter
 
 router = APIRouter(prefix="/api/v1/ai", tags=["ai"])
 
