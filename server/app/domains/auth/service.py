@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime, timezone
 
+import bcrypt
 from fastapi import HTTPException, status
-from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.security import (
@@ -23,7 +23,11 @@ from app.domains.auth.schemas import (
 from app.domains.review import repository as review_repo
 from app.domains.user import repository as user_repo
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+def _verify_password(plain: str, hashed: str) -> bool:
+    return bcrypt.checkpw(plain.encode(), hashed.encode())
+
+def _hash_password(plain: str) -> str:
+    return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
 
 
 async def login_with_kakao(
@@ -32,10 +36,12 @@ async def login_with_kakao(
     try:
         access_token = await kakao.exchange_code(code, redirect_uri)
         user_info = await kakao.get_user_info(access_token)
-    except Exception:
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception("카카오 로그인 실패: %s", e)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="카카오 인증에 실패했습니다.",
+            detail=f"카카오 인증에 실패했습니다: {e}",
         )
 
     return await _oauth_login_or_register(db, "kakao", user_info)
@@ -182,26 +188,17 @@ async def withdraw(db: AsyncSession, user_id: uuid.UUID) -> None:
 
 async def admin_login(db: AsyncSession, email: str, password: str) -> AdminLoginResponse:
     admin = await auth_repo.get_admin_by_email(db, email)
-    if admin is None or not pwd_context.verify(password, admin.password_hash):
+    if admin is None or not _verify_password(password, admin.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="이메일 또는 비밀번호가 일치하지 않습니다.",
         )
 
     jwt_access = create_access_token(admin.id, role="admin", provider="email")
-    raw_refresh, token_hash, family_id, expires_at = create_refresh_token(admin.id)
-
-    await auth_repo.create_refresh_token(
-        db,
-        user_id=admin.id,
-        token_hash=token_hash,
-        family_id=family_id,
-        expires_at=expires_at,
-    )
 
     return AdminLoginResponse(
         access_token=jwt_access,
-        refresh_token=raw_refresh,
+        refresh_token="",
         user=AdminLoginUserInfo(
             id=admin.id,
             email=admin.email,
@@ -219,11 +216,11 @@ async def admin_change_password(
             detail="관리자를 찾을 수 없습니다.",
         )
 
-    if not pwd_context.verify(current_password, admin.password_hash):
+    if not _verify_password(current_password, admin.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="현재 비밀번호가 일치하지 않습니다.",
         )
 
-    new_hash = pwd_context.hash(new_password)
+    new_hash = _hash_password(new_password)
     await auth_repo.update_admin_password(db, admin, new_hash)

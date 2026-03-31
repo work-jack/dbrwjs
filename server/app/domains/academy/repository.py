@@ -75,7 +75,7 @@ async def search_academies(
     params: AcademySearchParams,
 ) -> tuple[list[Academy], int]:
     """Search academies with filters, sorting, and pagination. Returns (items, total_count)."""
-    base = select(Academy).where(Academy.status.in_([AcademyStatus.ACTIVE, AcademyStatus.PENDING]))
+    base = select(Academy).where(Academy.status == AcademyStatus.ACTIVE)
 
     # Keyword search
     if params.q:
@@ -134,7 +134,7 @@ async def get_popular_academies(
 ) -> list[Academy]:
     """Get popular academies near a location, sorted by rating.
     Falls back to nationwide if no nearby results."""
-    stmt = select(Academy).where(Academy.status.in_([AcademyStatus.ACTIVE, AcademyStatus.PENDING]))
+    stmt = select(Academy).where(Academy.status == AcademyStatus.ACTIVE)
     stmt = _apply_bounding_box(stmt, lat, lng, radius=10000)
     stmt = (
         stmt.order_by(Academy.rating_avg.desc(), Academy.review_count.desc())
@@ -148,7 +148,7 @@ async def get_popular_academies(
     if not academies:
         stmt_fallback = (
             select(Academy)
-            .where(Academy.status.in_([AcademyStatus.ACTIVE, AcademyStatus.PENDING]))
+            .where(Academy.status == AcademyStatus.ACTIVE)
             .order_by(Academy.rating_avg.desc(), Academy.review_count.desc())
             .limit(limit)
             .options(selectinload(Academy.categories))
@@ -174,7 +174,7 @@ async def get_map_academies(
     db: AsyncSession, params: AcademyMapParams
 ) -> list[Academy]:
     """Get lightweight academy data for map pins within a radius."""
-    stmt = select(Academy).where(Academy.status.in_([AcademyStatus.ACTIVE, AcademyStatus.PENDING]))
+    stmt = select(Academy).where(Academy.status == AcademyStatus.ACTIVE)
     stmt = _apply_bounding_box(stmt, params.lat, params.lng, params.radius)
     stmt = _apply_common_filters(stmt, params.category, params.age_min, params.age_max)
     stmt = stmt.limit(200).options(selectinload(Academy.categories))

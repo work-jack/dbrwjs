@@ -62,16 +62,6 @@ export default function LoginPage() {
           카카오로 시작하기
         </button>
 
-        <button
-          type="button"
-          onClick={handleNaverLogin}
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#03C75A] text-[15px] font-semibold text-white active:brightness-95"
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M16.27 3H7.73A4.73 4.73 0 003 7.73v8.54A4.73 4.73 0 007.73 21h8.54A4.73 4.73 0 0021 16.27V7.73A4.73 4.73 0 0016.27 3zm-1.3 12.96h-2.14l-2.85-4.24v4.24H7.84V8.04h2.14l2.85 4.24V8.04h2.14v7.92z" />
-          </svg>
-          네이버로 시작하기
-        </button>
       </div>
 
       {/* Skip link */}
