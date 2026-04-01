@@ -6,6 +6,7 @@ const adminLinks = [
   { to: '/admin/academies', label: '교육기관' },
   { to: '/admin/reviews', label: '리뷰관리' },
   { to: '/admin/requests', label: '업체요청' },
+  { to: '/admin/owner-claims', label: '원장인증' },
 ]
 
 export default function AdminLayout() {

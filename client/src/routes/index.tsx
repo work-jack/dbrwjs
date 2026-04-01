@@ -25,6 +25,7 @@ const AcademyManagePage = lazy(() => import('@/features/admin/AcademyManagePage'
 const AcademyFormPage = lazy(() => import('@/features/admin/AcademyFormPage'))
 const BusinessRequestsPage = lazy(() => import('@/features/admin/BusinessRequestsPage'))
 const ReviewManagePage = lazy(() => import('@/features/admin/ReviewManagePage'))
+const OwnerClaimsPage = lazy(() => import('@/features/admin/OwnerClaimsPage'))
 
 function SuspenseWrapper({ children }: { children: React.ReactNode }) {
   return (
@@ -208,6 +209,14 @@ export const router = createBrowserRouter([
         element: (
           <SuspenseWrapper>
             <ReviewManagePage />
+          </SuspenseWrapper>
+        ),
+      },
+      {
+        path: '/admin/owner-claims',
+        element: (
+          <SuspenseWrapper>
+            <OwnerClaimsPage />
           </SuspenseWrapper>
         ),
       },

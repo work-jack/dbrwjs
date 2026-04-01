@@ -23,6 +23,7 @@ from app.domains.review.comment_router import router as comment_router
 from app.domains.blog_review.router import router as blog_review_router
 from app.domains.ai.router import router as ai_router
 from app.domains.admin.router import router as admin_router
+from app.domains.owner.router import router as owner_router
 from app.domains.user.router import router as user_router
 
 
@@ -73,6 +74,7 @@ app.include_router(auth_router)
 app.include_router(blog_review_router)
 app.include_router(review_router)
 app.include_router(comment_router)
+app.include_router(owner_router)
 app.include_router(user_router)
 
 

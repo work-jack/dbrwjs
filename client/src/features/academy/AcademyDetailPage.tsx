@@ -8,6 +8,7 @@ import CostInfo from './components/CostInfo'
 import OperationInfo from './components/OperationInfo'
 import ReviewSection from './components/ReviewSection'
 import BlogReviewSection from './components/BlogReviewSection'
+import OwnerClaimBanner from './components/OwnerClaimBanner'
 
 function DetailSkeleton() {
   return (
@@ -136,6 +137,11 @@ export default function AcademyDetailPage() {
 
           <div className="mt-2 bg-white">
             <BlogReviewSection academyId={academy.id} />
+          </div>
+
+          {/* 원장 등록 배너 */}
+          <div className="mt-2 bg-white">
+            <OwnerClaimBanner academyId={academy.id} academyName={academy.name} />
           </div>
         </div>
       )}

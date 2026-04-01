@@ -15,6 +15,7 @@ from app.domains.user.models import Bookmark, Child, User  # noqa: F401
 from app.domains.review.models import Review, ReviewComment, ReviewImage, ReviewReport  # noqa: F401
 from app.domains.auth.models import AdminUser, RefreshToken  # noqa: F401
 from app.domains.ai.models import AiRecommendation  # noqa: F401
+from app.domains.owner.models import OwnerAcademyLink  # noqa: F401
 
 config = context.config
 

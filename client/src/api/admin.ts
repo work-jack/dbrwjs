@@ -226,6 +226,42 @@ export function processBusinessRequest(
   })
 }
 
+// --- Owner Claims ---
+
+export interface OwnerClaimItem {
+  id: string
+  user_id: string
+  user_nickname: string | null
+  academy_id: string
+  academy_name: string | null
+  business_registration_url: string | null
+  contact_phone: string | null
+  contact_name: string | null
+  verified: boolean
+  admin_note: string | null
+  created_at: string
+}
+
+export function getOwnerClaims(params: {
+  page?: number
+  size?: number
+}): Promise<PaginatedResponse<OwnerClaimItem>> {
+  const query = new URLSearchParams()
+  if (params.page) query.set('page', String(params.page))
+  if (params.size) query.set('size', String(params.size))
+  return adminRequest(`/admin/owner-claims?${query.toString()}`)
+}
+
+export function processOwnerClaim(
+  id: string,
+  data: { action: 'approve' | 'reject'; admin_note?: string }
+): Promise<ApiResponse<{ id: string; verified: boolean; admin_note: string | null }>> {
+  return adminRequest(`/admin/owner-claims/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
 export function adminLogin(
   email: string,
   password: string
