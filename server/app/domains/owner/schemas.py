@@ -1,12 +1,24 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+import re
 
 
 class OwnerClaimRequest(BaseModel):
     academy_id: UUID
     business_registration_url: str = Field(..., min_length=1, max_length=2000)
+
+    @field_validator('business_registration_url')
+    @classmethod
+    def validate_url(cls, v: str) -> str:
+        v = v.strip()
+        if not re.match(r'^https?://', v):
+            raise ValueError('URL은 http:// 또는 https://로 시작해야 합니다')
+        # 위험한 프로토콜 차단
+        if re.match(r'^(javascript|data|vbscript):', v, re.IGNORECASE):
+            raise ValueError('허용되지 않는 URL 형식입니다')
+        return v
     contact_phone: str = Field(..., min_length=1, max_length=20)
     contact_name: str = Field(..., min_length=1, max_length=50)
 
