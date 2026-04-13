@@ -26,6 +26,11 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Sensitive / Large files
+.env.production
+*.deb
+*.sql
+
 # Docker
 pgdata/
 
